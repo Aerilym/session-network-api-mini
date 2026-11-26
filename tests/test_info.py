@@ -72,6 +72,37 @@ def test_info_market_cap_null_when_fallback_also_zero(make_app):
     assert body["network"]["network_staked_usd"] == 0.0
 
 
+def test_info_parses_ssb_amounts_sent_as_decimal_strings(make_app):
+    """The staking backend is moving atomic amounts to decimal strings
+    (values above 2^53 lose precision as JSON numbers). The atomic string
+    form must parse to the exact same /info output as the int form.
+    """
+    from price import PriceDB
+    row = PriceDB(token=TOKEN, price=PRICE, market_cap=MARKET_CAP, updated_at=NOW - 60)
+    app, _ = make_app(
+        price_rows=[row],
+        ssb_network={
+            "staking_requirement": "25000000000000",
+            "total_staked": "25000000000000000",
+            "node_count": 1000,
+        },
+    )
+    r = _client(app).get("/info")
+    assert r.status_code == 200
+    body = r.get_json()
+    assert body["token"] == {
+        "staking_requirement": 25000,
+        "staking_reward_pool": WEB3_REWARD_POOL,
+        "contract_address": CONTRACT_ADDRESS,
+        "circulating_supply": CIRCULATING_SUPPLY,
+    }
+    assert body["network"] == {
+        "network_size": 1000,
+        "network_staked_tokens": 25_000_000.0,
+        "network_staked_usd": 25_000_000.0 * PRICE,
+    }
+
+
 def test_info_500_when_no_price_data(make_app):
     # Empty prices DB: current behaviour is a hard 500 via flask.abort.
     app, _ = make_app()

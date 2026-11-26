@@ -113,7 +113,7 @@ def make_app(tmp_path, monkeypatch):
     counter = count()
 
     def _make(*, price_rows=None, ssb_ok=True, supply_ok=True,
-              web3_fail=None, overrides=None):
+              web3_fail=None, overrides=None, ssb_network=None):
         from config import Config
         from price import init_db, write_prices
 
@@ -144,7 +144,7 @@ def make_app(tmp_path, monkeypatch):
             if config.ssb_api_url.rstrip("/") in url:
                 calls["ssb"] += 1
                 if ssb_ok:
-                    return FakeResponse({"network": SSB_NETWORK})
+                    return FakeResponse({"network": ssb_network or SSB_NETWORK})
                 return FakeResponse({}, status_code=503)
             if config.circulating_supply_api_url in url:
                 calls["supply"] += 1

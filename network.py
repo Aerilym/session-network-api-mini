@@ -13,8 +13,10 @@ log = logging.getLogger("network")
 TOKEN_DECIMALS = 9
 
 
-def token_from_atomic(amount: int) -> float:
-    return amount / (10 ** TOKEN_DECIMALS)
+def token_from_atomic(amount: int | str) -> float:
+    # The SSB API sends atomic amounts as decimal strings (numbers above
+    # 2^53 lose precision as JSON numbers), but may still send ints.
+    return int(amount) / (10 ** TOKEN_DECIMALS)
 
 
 def sqlite_connect_ro(db_path: str):
